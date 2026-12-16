@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Routine Tracker</title>
+<meta name="theme-color" content="#0F1B2D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#EEF2F8;--surface:#FFFFFF;--text:#0F1B2D;--muted:#5B6B82;--line:#D5DDEA;--accent:#B86E00;--done:#17855A;--done-bg:#DDF4E9;--l1:#FCE9C2;--l2:#F7CF7E;--l3:#9ADBBB;--l4:#17855A;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0F1B2D;--surface:#172640;--text:#E8EEF7;--muted:#9AABC4;--line:#26395A;--accent:#FFB020;--done:#3DDC97;--done-bg:#12372D;--l1:#3A2E12;--l2:#6B5017;--l3:#1F5C45;--l4:#3DDC97;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;line-height:1.4}
+.app{max-width:480px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:22px;margin:4px 0 2px}
+h2{font-size:16px;margin:18px 0 8px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 14px}
+.tabs{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:16px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;padding:10px 2px;border-radius:9px;cursor:pointer}
+.tabs button.on{background:var(--text);color:var(--bg)}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 4px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:6px;transition:width .25s}
+.bar.full>i{background:var(--done)}
+.meta{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-bottom:12px}
+.task{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.task.done{border-color:var(--done);background:var(--done-bg)}
+.row{display:flex;align-items:center;gap:12px}
+.tick{width:34px;height:34px;flex:none;border-radius:50%;border:2px solid var(--muted);background:transparent;color:transparent;font-size:20px;font-weight:700;cursor:pointer;display:grid;place-items:center;padding:0}
+.done .tick{background:var(--done);border-color:var(--done);color:var(--surface)}
+.name{font-weight:700;font-size:16px}
+.hint{font-size:13px;color:var(--muted)}
+.count{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.reps{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.reps button{flex:1;min-width:64px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-weight:700;padding:10px 0;border-radius:10px;cursor:pointer}
+.reps button.add{border-color:var(--accent);color:var(--accent)}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.nav button{border:1px solid var(--line);background:var(--surface);color:var(--text);width:44px;height:44px;border-radius:10px;font-size:20px;cursor:pointer}
+.nav b{font-size:16px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat span{display:block;font-size:13px;color:var(--muted)}
+.stat strong{font-size:20px;font-variant-numeric:tabular-nums}
+.day{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;color:var(--text);font:inherit;cursor:pointer}
+.day.today{border-color:var(--accent)}
+.day.off{opacity:.45;cursor:default}
+.day.full{background:var(--done-bg);border-color:var(--done)}
+.day .d{width:62px;flex:none}
+.day .d b{display:block}
+.day .d small{color:var(--muted)}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--line)}
+.dots i.y{background:var(--done);border-color:var(--done)}
+.day .n{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.habit{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.habit .top{display:flex;justify-content:space-between;font-size:14px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0 6px}
+.cal .h{text-align:center;font-size:12px;color:var(--muted)}
+.cal .c{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:14px;font-weight:700;display:grid;place-items:center;padding:0;cursor:pointer}
+.cal .c.off{opacity:.35;cursor:default}
+.cal .c.l1{background:var(--l1)}.cal .c.l2{background:var(--l2)}.cal .c.l3{background:var(--l3)}
+.cal .c.l4{background:var(--l4);color:var(--surface)}
+.cal .c.today{outline:2px solid var(--accent);outline-offset:1px}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 3px 0 8px;border:1px solid var(--line)}
+button.habit{display:block;width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer}
+.legend{font-size:12px;color:var(--muted);margin-top:10px}
+#export{width:100%;margin-top:18px;padding:12px;border-radius:10px;border:1px solid var(--accent);background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.note{font-size:12px;color:var(--muted);margin-top:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Daily Routine Tracker</h1>
+  <p class="sub">Tracking from 16 Dec 2026 · Wake 5:00 · Gym · Work · 500 pushups · 100 pull-ups · 4 L water · Stay calm</p>
+  <div class="tabs">
+    <button id="tabToday" class="on">Today</button>
+    <button id="tabWeek">Week</button>
+    <button id="tabMonth">Month</button>
+    <button id="tabYear">Year</button>
+  </div>
+  <div id="view"><p class="note" id="loading">Loading your checklist…</p><noscript><p class="note">JavaScript is turned off in this viewer, so the checklist cannot load. Open this file in Chrome or Firefox, or open it inside the Claude app.</p></noscript></div>
+  <button id="export">Download CSV (date-wise)</button>
+  <p class="note" id="note"></p>
+</div>
+
+<script>
+const TASKS = [
+  {id:'wake',  group:'Schedule', name:'Wake up', time:'5:00 AM', hint:'Up at 5:00 sharp'},
+  {id:'gym',   group:'Schedule', name:'Gym', time:'5:30 – 6:30 AM', hint:'Finish by 6:45 at the latest'},
+  {id:'work1', group:'Schedule', name:'Morning work', time:'7:30 – 11:30 AM', hint:'Focused 4-hour block'},
+  {id:'work2', group:'Schedule', name:'Evening work', time:'5:30 PM – 12:00 AM', hint:'Second work block'},
+  {id:'push',  group:'Daily goals', name:'Pushups', target:500, unit:'reps', hint:'Target 500'},
+  {id:'pull',  group:'Daily goals', name:'Pull-ups', target:100, unit:'reps', hint:'Target 100'},
+  {id:'water', group:'Daily goals', name:'Water', target:4000, unit:'ml', hint:'Target 4 litres'},
+  {id:'calm',  group:'Daily goals', name:'Stay calm', hint:'No anger with anyone today'}
+];
+const DEFAULTS = {wake:false,gym:false,work1:false,work2:false,push:0,pull:0,water:0,calm:false};
+const KEY = 'gym-log';
+const START = '2026-12-16';
+const clampStart = k => k < START ? START : k;
+window.addEventListener('error',e=>{const n=document.getElementById('note');if(n)n.textContent='Error: '+e.message});
+let data = {};
+let canSave = true;
+let tab = 'today';
+let sel = clampStart(key(new Date()));
+let weekStart = mondayOf(new Date());
+const base0 = parse(clampStart(key(new Date())));
+let monthStart = new Date(base0.getFullYear(), base0.getMonth(), 1);
+let yearSel = base0.getFullYear();
+
+function pad(n){return String(n).padStart(2,'0')}
+function key(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function parse(k){const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)}
+function mondayOf(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
+const fmtLong = d => d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'});
+const fmtShort = d => d.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+const dayNo = k => Math.round((parse(k)-parse(START))/86400000)+1;
+const litres = ml => (ml/1000).toFixed(2).replace(/\.?0+$/,'') + ' L';
+const showVal = (t,v) => t.unit==='ml' ? litres(v) : v;
+
+function entry(k){return Object.assign({},DEFAULTS,data[k])}
+function isDone(e,t){return t.target ? e[t.id] >= t.target : !!e[t.id]}
+function doneCount(k){const e=entry(k);return TASKS.filter(t=>isDone(e,t)).length}
+function isFull(k){return doneCount(k)===TASKS.length}
+
+async function load(){
+  try{
+    if(window.storage){
+      const r = await window.storage.get(KEY);
+      data = JSON.parse(r.value);
+      return;
+    }
+  }catch(e){
+    if(e && e.code==='read_failed'){
+      canSave=false;
+      document.getElementById('note').textContent='Could not read saved data. Saving is turned off to protect it. Please reload.';
+      return;
+    }
+  }
+  try{const s=localStorage.getItem(KEY); if(s) data=JSON.parse(s);}catch(e){}
+}
+async function save(){
+  if(!canSave) return;
+  const text = JSON.stringify(data);
+  try{
+    if(window.storage){await window.storage.set(KEY,text);return;}
+  }catch(e){console.error(e)}
+  try{localStorage.setItem(KEY,text)}catch(e){}
+}
+function update(k,patch){
+  data[k] = Object.assign(entry(k),patch);
+  save(); render();
+}
+
+function streak(){
+  let d = new Date();
+  if(!isFull(key(d))) d = addDays(d,-1);
+  let n = 0;
+  while(key(d)>=START && isFull(key(d))){n++; d = addDays(d,-1)}
+  return n;
+}
+
+function taskCard(t,e){
+  const done = isDone(e,t);
+  let html = `<div class="task ${done?'done':''}"><div class="row">
+    <button class="tick" data-tick="${t.id}" aria-label="Toggle ${t.name}">✓</button>
+    <div><div class="name">${t.name}${t.time?' · '+t.time:''}</div><div class="hint">${t.hint}</div></div>
+    ${t.target?`<div class="count">${showVal(t,e[t.id])} / ${showVal(t,t.target)}</div>`:''}
+  </div>`;
+  if(t.target){
+    const btns = t.unit==='ml'
+      ? [[-250,'−250 ml',''],[250,'+250 ml','add'],[500,'+500 ml','add'],[1000,'+1 L','add']]
+      : [[-10,'−10',''],[10,'+10','add'],[25,'+25','add'],[50,'+50','add']];
+    html += `<div class="reps">${btns.map(b=>`<button class="${b[2]}" data-rep="${t.id}" data-n="${b[0]}">${b[1]}</button>`).join('')}</div>`;
+  }
+  return html + `</div>`;
+}
+
+function renderToday(){
+  const k = sel, e = entry(k), dc = doneCount(k), total = TASKS.length;
+  const pct = Math.round(dc/total*100);
+  const isToday = k===key(new Date());
+  let html = `<div class="meta"><span>Day ${dayNo(k)} · ${fmtLong(parse(k))}${isToday?'':' (not today)'}</span><span>${dc} of ${total} done</span></div>
+  <div class="bar ${dc===total?'full':''}"><i style="width:${pct}%"></i></div>
+  <div class="meta"><span>${dc===total?'Perfect day. Everything done.':(total-dc)+' left today'}</span><span>Streak: ${streak()} day${streak()===1?'':'s'}</span></div>`;
+  for(const g of ['Schedule','Daily goals']){
+    html += `<h2>${g}</h2>`;
+    for(const t of TASKS.filter(x=>x.group===g)) html += taskCard(t,e);
+  }
+  return html;
+}
+
+function renderWeek(){
+  const days = [...Array(7)].map((_,i)=>addDays(weekStart,i));
+  const keys = days.map(key);
+  const todayK = key(new Date());
+  const live = keys.filter(k=>k>=START && k<=todayK);
+  const nLive = Math.max(1,live.length);
+  const full = live.filter(isFull).length;
+  const totalDone = live.reduce((s,k)=>s+doneCount(k),0);
+  const pct = Math.round(totalDone/(nLive*TASKS.length)*100);
+  const push = live.reduce((s,k)=>s+entry(k).push,0);
+  const pull = live.reduce((s,k)=>s+entry(k).pull,0);
+  const water = live.reduce((s,k)=>s+entry(k).water,0);
+  let html = `<div class="nav"><button id="prev" aria-label="Previous week">‹</button><b>${fmtShort(days[0])} – ${fmtShort(days[6])}</b><button id="next" aria-label="Next week">›</button></div>
+  <div class="stats">
+    <div class="stat"><span>Full days</span><strong>${full} / ${nLive}</strong></div>
+    <div class="stat"><span>Week completion</span><strong>${pct}%</strong></div>
+    <div class="stat"><span>Streak</span><strong>${streak()} days</strong></div>
+    <div class="stat"><span>Water total</span><strong>${litres(water)}</strong></div>
+    <div class="stat"><span>Pushups total</span><strong>${push}</strong></div>
+    <div class="stat"><span>Pull-ups total</span><strong>${pull}</strong></div>
+  </div>
+  <h2>Day by day</h2>`;
+  days.forEach((d,i)=>{
+    const k = keys[i], e = entry(k);
+    if(k<START){html += `<div class="day off"><span class="d"><b>${d.toLocaleDateString('en-IN',{weekday:'short'})}</b><small>${fmtShort(d)}</small></span><span class="n">Before start</span></div>`; return;}
+    html += `<button class="day ${k===todayK?'today':''} ${isFull(k)?'full':''}" data-day="${k}">
+      <span class="d"><b>${d.toLocaleDateString('en-IN',{weekday:'short'})}</b><small>${fmtShort(d)}</small></span>
+      <span class="dots">${TASKS.map(t=>`<i class="${isDone(e,t)?'y':''}"></i>`).join('')}</span>
+      <span class="n">${doneCount(k)}/${TASKS.length}</span>
+    </button>`;
+  });
+  html += `<p class="legend">Dots in order: ${TASKS.map(t=>t.name).join(', ')}. Tap a day to view or edit it.</p>
+  <h2>By habit</h2>`;
+  for(const t of TASKS){
+    const n = live.filter(k=>isDone(entry(k),t)).length;
+    html += `<div class="habit"><div class="top"><span>${t.name}</span><b>${n} / ${nLive}</b></div>
+      <div class="bar ${n===nLive?'full':''}"><i style="width:${Math.round(n/nLive*100)}%"></i></div></div>`;
+  }
+  return html;
+}
+
+function monthKeys(y,m){
+  const out=[], last=new Date(y,m+1,0).getDate();
+  for(let d=1; d<=last; d++) out.push(key(new Date(y,m,d)));
+  return out;
+}
+function summarize(keys){
+  const todayK = key(new Date());
+  const live = keys.filter(k=>k>=START && k<=todayK);
+  const n = live.length;
+  const done = live.reduce((s,k)=>s+doneCount(k),0);
+  let best=0, run=0;
+  keys.forEach(k=>{ if(k>=START && k<=todayK && isFull(k)){run++; best=Math.max(best,run)} else run=0 });
+  const sum = id => live.reduce((s,k)=>s+entry(k)[id],0);
+  return {n, done, full:live.filter(isFull).length, best,
+    pct: n ? Math.round(done/(n*TASKS.length)*100) : 0,
+    avg: n ? (done/n).toFixed(1) : '0.0',
+    push:sum('push'), pull:sum('pull'), water:sum('water')};
+}
+function statsGrid(S){
+  return `<div class="stats">
+    <div class="stat"><span>Full days</span><strong>${S.full} / ${S.n}</strong></div>
+    <div class="stat"><span>Completion</span><strong>${S.pct}%</strong></div>
+    <div class="stat"><span>Best streak</span><strong>${S.best} days</strong></div>
+    <div class="stat"><span>Avg tasks per day</span><strong>${S.avg} / ${TASKS.length}</strong></div>
+    <div class="stat"><span>Pushups total</span><strong>${S.push}</strong></div>
+    <div class="stat"><span>Pull-ups total</span><strong>${S.pull}</strong></div>
+    <div class="stat"><span>Water total</span><strong>${litres(S.water)}</strong></div>
+    <div class="stat"><span>Days tracked</span><strong>${S.n}</strong></div>
+  </div>`;
+}
+function renderMonth(){
+  const y = monthStart.getFullYear(), m = monthStart.getMonth();
+  const keys = monthKeys(y,m), S = summarize(keys), todayK = key(new Date());
+  const label = monthStart.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  let html = `<div class="nav"><button id="prevM" aria-label="Previous month">‹</button><b>${label}</b><button id="nextM" aria-label="Next month">›</button></div>` + statsGrid(S);
+  html += `<h2>Calendar</h2><div class="cal">` + ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="h">${x}</div>`).join('');
+  const lead = (new Date(y,m,1).getDay()+6)%7;
+  for(let i=0;i<lead;i++) html += `<div></div>`;
+  keys.forEach((k,i)=>{
+    const dn = i+1;
+    if(k<START || k>todayK){ html += `<div class="c off">${dn}</div>`; return; }
+    const c = doneCount(k);
+    const lvl = c===0 ? 'l0' : c<=3 ? 'l1' : c<=6 ? 'l2' : c<TASKS.length ? 'l3' : 'l4';
+    html += `<button class="c ${lvl} ${k===todayK?'today':''}" data-day="${k}">${dn}</button>`;
+  });
+  html += `</div><p class="legend">Colour shows tasks done: <span class="swatch"></span>none <span class="swatch" style="background:var(--l1)"></span>1–3 <span class="swatch" style="background:var(--l2)"></span>4–6 <span class="swatch" style="background:var(--l3)"></span>7 <span class="swatch" style="background:var(--l4)"></span>all ${TASKS.length}. Tap a date to open it.</p>`;
+  return html;
+}
+function renderYear(){
+  const y = yearSel, all = [];
+  for(let m=0;m<12;m++) all.push(...monthKeys(y,m));
+  let html = `<div class="nav"><button id="prevY" aria-label="Previous year">‹</button><b>${y}</b><button id="nextY" aria-label="Next year">›</button></div>` + statsGrid(summarize(all)) + `<h2>Month by month</h2>`;
+  for(let m=0;m<12;m++){
+    const MS = summarize(monthKeys(y,m));
+    const name = new Date(y,m,1).toLocaleDateString('en-IN',{month:'long'});
+    if(!MS.n){ html += `<div class="habit" style="opacity:.5"><div class="top"><span>${name}</span><b>—</b></div></div>`; continue; }
+    html += `<button class="habit" data-month="${y}-${m}"><div class="top"><span>${name}</span><b>${MS.full} / ${MS.n} full days · ${MS.pct}%</b></div>
+      <div class="bar ${MS.pct>=100?'full':''}"><i style="width:${MS.pct}%"></i></div></button>`;
+  }
+  return html + `<p class="legend">Tap a month to open its calendar.</p>`;
+}
+
+function render(){
+  document.getElementById('tabToday').className = tab==='today'?'on':'';
+  document.getElementById('tabWeek').className = tab==='week'?'on':'';
+  document.getElementById('tabMonth').className = tab==='month'?'on':'';
+  document.getElementById('tabYear').className = tab==='year'?'on':'';
+  document.getElementById('view').innerHTML = ({today:renderToday,week:renderWeek,month:renderMonth,year:renderYear})[tab]();
+}
+
+document.getElementById('tabToday').onclick = ()=>{tab='today';sel=clampStart(key(new Date()));render()};
+document.getElementById('tabWeek').onclick = ()=>{tab='week';render()};
+document.getElementById('tabMonth').onclick = ()=>{tab='month';render()};
+document.getElementById('tabYear').onclick = ()=>{tab='year';render()};
+document.getElementById('view').addEventListener('click',ev=>{
+  const b = ev.target.closest('button'); if(!b) return;
+  if(b.dataset.tick){
+    const t = TASKS.find(x=>x.id===b.dataset.tick), e = entry(sel);
+    if(t.target) update(sel,{[t.id]: isDone(e,t)?0:t.target});
+    else update(sel,{[t.id]: !e[t.id]});
+  } else if(b.dataset.rep){
+    const id=b.dataset.rep, n=Number(b.dataset.n);
+    update(sel,{[id]: Math.max(0, entry(sel)[id]+n)});
+  } else if(b.dataset.day){
+    sel=b.dataset.day; tab='today'; render();
+  } else if(b.id==='prev'){const w=addDays(weekStart,-7); if(key(addDays(w,6))>=START){weekStart=w;render()}}
+  else if(b.id==='next'){weekStart=addDays(weekStart,7);render()}
+  else if(b.id==='prevM'){const y=monthStart.getFullYear(),m=monthStart.getMonth(); if(key(new Date(y,m,0))>=START){monthStart=new Date(y,m-1,1);render()}}
+  else if(b.id==='nextM'){const y=monthStart.getFullYear(),m=monthStart.getMonth(); if(key(new Date(y,m+1,1))<=key(new Date())){monthStart=new Date(y,m+1,1);render()}}
+  else if(b.id==='prevY'){if(key(new Date(yearSel-1,11,31))>=START){yearSel--;render()}}
+  else if(b.id==='nextY'){if(key(new Date(yearSel+1,0,1))<=key(new Date())){yearSel++;render()}}
+  else if(b.dataset.month){const [yy,mm]=b.dataset.month.split('-').map(Number); monthStart=new Date(yy,mm,1); tab='month'; render()}
+});
+
+document.getElementById('export').onclick = ()=>{
+  const rows = ['Day,Date,Wake 5:00,Gym,Morning work,Evening work,Pushups,Pull-ups,Water (L),Stayed calm,Tasks done (of 8)'];
+  const yn = v => v?'Yes':'No';
+  for(let d=parse(START); key(d)<=key(new Date()); d=addDays(d,1)){
+    const k = key(d), e = entry(k);
+    rows.push([dayNo(k),k,yn(e.wake),yn(e.gym),yn(e.work1),yn(e.work2),e.push,e.pull,(e.water/1000).toFixed(2),yn(e.calm),doneCount(k)].join(','));
+  }
+  const blob = new Blob([rows.join('\n')],{type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'daily-log-'+key(new Date())+'.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+};
+
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
+load().catch(e=>console.error(e)).then(()=>{try{render()}catch(e){document.getElementById('view').textContent='Could not draw the checklist: '+e.message}});
+</script>
+</body>
+</html>
